@@ -69,13 +69,13 @@ jobs:
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep -Seconds 2
             if ($proc.HasExited) {
-              $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-              $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-              $so = ($so -replace "[^\x20-\x7E]", " ")
-              $se = ($se -replace "[^\x20-\x7E]", " ")
-              if ($so.Length -gt 2500) { $so = $so.Substring($so.Length - 2500) }
-              if ($se.Length -gt 2500) { $se = $se.Substring($se.Length - 2500) }
-              Write-Host "::error::exe exited $($proc.ExitCode) | stdout: $so | stderr: $se"
+              Write-Host "::error::exe exited with code $($proc.ExitCode)"
+              $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "[^\x20-\x7E]", " "
+              $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "[^\x20-\x7E]", " "
+              $seTail = if ($se.Length -gt 600) { $se.Substring($se.Length - 600) } else { $se }
+              $soTail = if ($so.Length -gt 600) { $so.Substring($so.Length - 600) } else { $so }
+              Write-Host "::error::STDERR tail: $seTail"
+              Write-Host "::error::STDOUT tail: $soTail"
               exit 1
             }
             try {

@@ -69,7 +69,9 @@ jobs:
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep -Seconds 2
             if ($proc.HasExited) {
-              Write-Host "::error::exe завершился с кодом $($proc.ExitCode); STDOUT: $(Get-Content $outLog -Raw -ErrorAction SilentlyContinue); STDERR: $(Get-Content $errLog -Raw -ErrorAction SilentlyContinue)"
+              $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
+              $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
+              Write-Host "::error::exe завершился с кодом $($proc.ExitCode); STDOUT: $so; STDERR: $se"
               exit 1
             }
             try {
@@ -78,7 +80,9 @@ jobs:
             } catch { }
           }
           if (-not $ready) {
-            Write-Host "::error::сервер не поднялся за 120 с; STDOUT: $(Get-Content $outLog -Raw -ErrorAction SilentlyContinue); STDERR: $(Get-Content $errLog -Raw -ErrorAction SilentlyContinue)"
+            $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
+            $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
+            Write-Host "::error::сервер не поднялся за 120 с; STDOUT: $so; STDERR: $se"
             exit 1
           }
           foreach ($path in @("/practice", "/cheatsheets", "/exam")) {

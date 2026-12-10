@@ -86,17 +86,35 @@ jobs:
             exit 1
           }
           foreach ($path in @("/practice", "/cheatsheets", "/exam")) {
-            $resp = Invoke-WebRequest -Uri "http://127.0.0.1:3000$path" -UseBasicParsing -TimeoutSec 10
-            if ($resp.StatusCode -ne 200) { Write-Host "::error::$path -> $($resp.StatusCode)"; exit 1 }
+            try {
+              $resp = Invoke-WebRequest -Uri "http://127.0.0.1:3000$path" -UseBasicParsing -TimeoutSec 30
+              if ($resp.StatusCode -ne 200) { throw "статус $($resp.StatusCode)" }
+              Write-Host "OK $path -> 200"
+            } catch {
+              Write-Host "::error::страница $path: $($_.Exception.Message)"
+              exit 1
+            }
           }
-          $t = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/next" -Method Post `
-            -ContentType "application/json" -Body '{"spec":1,"learnerId":"ci"}' -UseBasicParsing -TimeoutSec 15
-          if ($t.StatusCode -ne 200) { Write-Host "::error::API next -> $($t.StatusCode)"; exit 1 }
-          $c = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/check" -Method Post `
-            -ContentType "application/json" `
-            -Body '{"learnerId":"ci","templateId":"frac-add","seed":1,"answer":"0"}' `
-            -UseBasicParsing -TimeoutSec 15
-          if ($c.StatusCode -ne 200) { Write-Host "::error::API check -> $($c.StatusCode)"; exit 1 }
+          try {
+            $t = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/next" -Method Post `
+              -ContentType "application/json" -Body '{"spec":1,"learnerId":"ci"}' -UseBasicParsing -TimeoutSec 30
+            if ($t.StatusCode -ne 200) { throw "статус $($t.StatusCode)" }
+            Write-Host "OK API next -> 200"
+          } catch {
+            Write-Host "::error::API next: $($_.Exception.Message)"
+            exit 1
+          }
+          try {
+            $c = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/check" -Method Post `
+              -ContentType "application/json" `
+              -Body '{"learnerId":"ci","templateId":"frac-add","seed":1,"answer":"0"}' `
+              -UseBasicParsing -TimeoutSec 30
+            if ($c.StatusCode -ne 200) { throw "статус $($c.StatusCode)" }
+            Write-Host "OK API check -> 200"
+          } catch {
+            Write-Host "::error::API check: $($_.Exception.Message)"
+            exit 1
+          }
           Write-Host "EXE OK: страницы и API отвечают без PostgreSQL"
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 

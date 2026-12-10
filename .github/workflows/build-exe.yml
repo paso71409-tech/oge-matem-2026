@@ -9,10 +9,6 @@ on:
   # Работает только на этой вете (workflow ещё не на main) — push запускает сборку.
   push:
     branches: [arena/bc7ba813-oge-matem-2026]
-    paths:
-      - ".github/workflows/build-exe.yml"
-      - "math-oge-preparation-app/exe/**"
-      - "math-oge-preparation-app/pkg.config.json"
 
 permissions:
   contents: write

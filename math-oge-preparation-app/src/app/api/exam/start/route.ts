@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { examRuns } from "@/db/schema";
 import { buildVariant, generateTask, toPublicTask } from "@/lib/tasks";
 import { touchLearner } from "@/lib/server/store";
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
   if (learnerId && tasks.length > 0) {
     try {
       await touchLearner(learnerId);
-      const inserted = await db
+      const inserted = await (await getDb())
         .insert(examRuns)
         .values({
           learnerId,

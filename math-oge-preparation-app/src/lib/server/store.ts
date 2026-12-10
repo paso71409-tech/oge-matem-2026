@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { attempts, examRuns, learners, mistakes } from "@/db/schema";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { TEMPLATES, templateById } from "@/lib/tasks";
@@ -8,7 +8,7 @@ import type { TaskTemplate } from "@/lib/tasks/core";
 export async function touchLearner(learnerId: string): Promise<void> {
   if (!learnerId) return;
   try {
-    await db
+    await (await getDb())
       .insert(learners)
       .values({ id: learnerId })
       .onConflictDoUpdate({ target: learners.id, set: { lastSeenAt: new Date() } });
@@ -32,9 +32,9 @@ export interface AttemptInput {
 
 export async function recordAttempt(input: AttemptInput): Promise<void> {
   try {
-    await db.insert(attempts).values(input);
+    await (await getDb()).insert(attempts).values(input);
     if (!input.isCorrect) {
-      await db.insert(mistakes).values({
+      await (await getDb()).insert(mistakes).values({
         learnerId: input.learnerId,
         templateId: input.templateId,
         topicId: input.topicId,
@@ -43,7 +43,7 @@ export async function recordAttempt(input: AttemptInput): Promise<void> {
         wrongAnswer: input.userAnswer,
       });
     } else if (input.isFollowUp) {
-      await db
+      await (await getDb())
         .update(mistakes)
         .set({ resolved: true, resolvedAt: new Date() })
         .where(and(eq(mistakes.learnerId, input.learnerId), eq(mistakes.templateId, input.templateId), eq(mistakes.resolved, false)));
@@ -101,7 +101,7 @@ export async function getStats(learnerId: string): Promise<StatsPayload> {
 }
 
 async function loadStats(learnerId: string): Promise<StatsPayload> {
-  const rows = await db
+  const rows = await (await getDb())
     .select({
       topicId: attempts.topicId,
       total: sql<number>`count(*)::int`,
@@ -126,7 +126,7 @@ async function loadStats(learnerId: string): Promise<StatsPayload> {
   });
   topics.sort((a, b) => b.total - a.total);
 
-  const unresolvedRows = await db
+  const unresolvedRows = await (await getDb())
     .select({
       templateId: mistakes.templateId,
       spec: mistakes.spec,
@@ -148,7 +148,7 @@ async function loadStats(learnerId: string): Promise<StatsPayload> {
     .sort((a, b) => b.count - a.count)
     .slice(0, 12);
 
-  const exams = await db
+  const exams = await (await getDb())
     .select({
       id: examRuns.id,
       primaryScore: examRuns.primaryScore,
@@ -162,7 +162,7 @@ async function loadStats(learnerId: string): Promise<StatsPayload> {
     .orderBy(desc(examRuns.id))
     .limit(8);
 
-  const ordered = await db
+  const ordered = await (await getDb())
     .select({ isCorrect: attempts.isCorrect, createdAt: attempts.createdAt })
     .from(attempts)
     .where(eq(attempts.learnerId, learnerId))
@@ -217,7 +217,7 @@ export function pickTemplate(opts: {
 
 export async function weakTemplateIds(learnerId: string): Promise<string[]> {
   try {
-    const rows = await db
+    const rows = await (await getDb())
       .select({ templateId: mistakes.templateId, count: sql<number>`count(*)::int` })
       .from(mistakes)
       .where(and(eq(mistakes.learnerId, learnerId), eq(mistakes.resolved, false)))

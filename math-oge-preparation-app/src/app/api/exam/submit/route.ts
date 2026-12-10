@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { getDb } from "@/db";
 import { examRuns } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { answersMatch, generateTask, scoreToGrade } from "@/lib/tasks";
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
   if (learnerId && Number(body.runId) > 0) {
     try {
       await touchLearner(learnerId);
-      await db
+      await (await getDb())
         .update(examRuns)
         .set({ primaryScore: primary, grade, finishedAt: new Date() })
         .where(eq(examRuns.id, Number(body.runId)));

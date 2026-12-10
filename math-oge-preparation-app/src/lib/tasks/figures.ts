@@ -205,6 +205,13 @@ export function plotFigure(o: {
   const h = o.heightCells * cell;
   const out: string[] = [];
   out.push(`<rect x="0" y="0" width="${w}" height="${h}" fill="#f0fdf4" stroke="#166534" stroke-width="3"/>`);
+  // Сетка клеток — по ним считают стороны плана (сторона клетки указана в условии).
+  for (let i = 1; i < o.widthCells; i++) {
+    out.push(`<line x1="${i * cell}" y1="0" x2="${i * cell}" y2="${h}" stroke="#4ade80" stroke-width="1"/>`);
+  }
+  for (let j = 1; j < o.heightCells; j++) {
+    out.push(`<line x1="0" y1="${j * cell}" x2="${w}" y2="${j * cell}" stroke="#4ade80" stroke-width="1"/>`);
+  }
   const rect = (r: { x: number; y: number; w: number; h: number }, fill: string, stroke: string, text: string) => {
     out.push(`<rect x="${r.x * cell}" y="${r.y * cell}" width="${r.w * cell}" height="${r.h * cell}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`);
     out.push(

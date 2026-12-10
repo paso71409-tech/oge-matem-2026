@@ -11,13 +11,13 @@ export interface Topic {
 
 export const TOPICS: Topic[] = [
   { id: "practice", title: "Практико-ориентированные задачи", block: "practice", specRange: "1–5" },
-  { id: "numbers", title: "Числа и вычисления", block: "algebra", specRange: "6–7" },
-  { id: "formulas", title: "Расчёты по формулам", block: "algebra", specRange: "14" },
-  { id: "numline", title: "Числовые неравенства и координатная прямая", block: "algebra", specRange: "8" },
-  { id: "seq", title: "Последовательности и прогрессии", block: "algebra", specRange: "12" },
+  { id: "numbers", title: "Числа и вычисления", block: "algebra", specRange: "6, 8" },
+  { id: "formulas", title: "Расчёты по формулам", block: "algebra", specRange: "12" },
+  { id: "numline", title: "Числовые неравенства и координатная прямая", block: "algebra", specRange: "7" },
+  { id: "seq", title: "Последовательности и прогрессии", block: "algebra", specRange: "14" },
   { id: "functions", title: "Функции и графики", block: "algebra", specRange: "11" },
   { id: "equations", title: "Уравнения, неравенства, системы", block: "algebra", specRange: "9, 13" },
-  { id: "algebra-expr", title: "Алгебраические выражения", block: "algebra", specRange: "7, 14" },
+  { id: "algebra-expr", title: "Алгебраические выражения", block: "algebra", specRange: "8" },
   { id: "text", title: "Текстовые задачи", block: "algebra", specRange: "10, 21" },
   { id: "prob-stat", title: "Вероятность и статистика", block: "algebra", specRange: "10" },
   { id: "geo-angles", title: "Геометрия: углы и треугольники", block: "geometry", specRange: "15–16" },

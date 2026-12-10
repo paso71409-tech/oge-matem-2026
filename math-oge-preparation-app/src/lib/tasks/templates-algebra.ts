@@ -173,7 +173,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "sqrt-prod",
-    spec: 7,
+    spec: 8,
     topicId: "numbers",
     title: "Корень из произведения",
     difficulty: 1,
@@ -200,7 +200,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "sqrt-square-quot",
-    spec: 7,
+    spec: 8,
     topicId: "numbers",
     title: "Квадрат выражения с корнем",
     difficulty: 2,
@@ -231,7 +231,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   // ─────────────── Числовые неравенства, координатная прямая ───────────────
   {
     id: "root-interval",
-    spec: 8,
+    spec: 7,
     topicId: "numline",
     title: "Промежуток, которому принадлежит корень",
     difficulty: 1,
@@ -268,7 +268,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "rational-choice",
-    spec: 8,
+    spec: 7,
     topicId: "numline",
     title: "Рациональное значение выражения",
     difficulty: 2,
@@ -306,7 +306,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "numline-signs",
-    spec: 8,
+    spec: 7,
     topicId: "numline",
     title: "Сравнение чисел на координатной прямой",
     difficulty: 2,
@@ -339,7 +339,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   // ─────────────────────────── Прогрессии ───────────────────────────
   {
     id: "seq-ar-term",
-    spec: 12,
+    spec: 14,
     topicId: "seq",
     title: "Арифметическая прогрессия: n-й член",
     difficulty: 1,
@@ -365,7 +365,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "seq-ar-sum",
-    spec: 12,
+    spec: 14,
     topicId: "seq",
     title: "Арифметическая прогрессия: сумма",
     difficulty: 2,
@@ -393,7 +393,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "seq-ar-diff",
-    spec: 12,
+    spec: 14,
     topicId: "seq",
     title: "Арифметическая прогрессия: разность",
     difficulty: 2,
@@ -422,7 +422,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "seq-geo-term",
-    spec: 12,
+    spec: 14,
     topicId: "seq",
     title: "Геометрическая прогрессия",
     difficulty: 2,
@@ -649,7 +649,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "eq-quad",
-    spec: 13,
+    spec: 9,
     topicId: "equations",
     title: "Квадратное уравнение",
     difficulty: 2,
@@ -682,7 +682,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "eq-frac-prop",
-    spec: 13,
+    spec: 9,
     topicId: "equations",
     title: "Уравнение с дробями (пропорция)",
     difficulty: 2,
@@ -720,7 +720,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "eq-system",
-    spec: 13,
+    spec: 9,
     topicId: "equations",
     title: "Система линейных уравнений",
     difficulty: 2,
@@ -811,7 +811,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   // ──────────────────── Алгебраические выражения ────────────────────
   {
     id: "expr-identity",
-    spec: 7,
+    spec: 8,
     topicId: "algebra-expr",
     title: "Упростить выражение и найти его значение",
     difficulty: 2,
@@ -842,7 +842,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "expr-cancel",
-    spec: 7,
+    spec: 8,
     topicId: "algebra-expr",
     title: "Сокращение дроби с разностью квадратов",
     difficulty: 2,
@@ -1040,7 +1040,7 @@ export const ALGEBRA_TEMPLATES: TaskTemplate[] = [
   },
   {
     id: "formula-taxi",
-    spec: 14,
+    spec: 12,
     topicId: "formulas",
     title: "Вычисление по формуле",
     difficulty: 1,

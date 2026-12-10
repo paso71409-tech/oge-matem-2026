@@ -7,10 +7,14 @@ import type { TaskTemplate } from "@/lib/tasks/core";
 
 export async function touchLearner(learnerId: string): Promise<void> {
   if (!learnerId) return;
-  await db
-    .insert(learners)
-    .values({ id: learnerId })
-    .onConflictDoUpdate({ target: learners.id, set: { lastSeenAt: new Date() } });
+  try {
+    await db
+      .insert(learners)
+      .values({ id: learnerId })
+      .onConflictDoUpdate({ target: learners.id, set: { lastSeenAt: new Date() } });
+  } catch {
+    // БД недоступна (например, портативная сборка без PostgreSQL) — не мешаем работе.
+  }
 }
 
 export interface AttemptInput {
@@ -27,21 +31,25 @@ export interface AttemptInput {
 }
 
 export async function recordAttempt(input: AttemptInput): Promise<void> {
-  await db.insert(attempts).values(input);
-  if (!input.isCorrect) {
-    await db.insert(mistakes).values({
-      learnerId: input.learnerId,
-      templateId: input.templateId,
-      topicId: input.topicId,
-      spec: input.spec,
-      seed: input.seed,
-      wrongAnswer: input.userAnswer,
-    });
-  } else if (input.isFollowUp) {
-    await db
-      .update(mistakes)
-      .set({ resolved: true, resolvedAt: new Date() })
-      .where(and(eq(mistakes.learnerId, input.learnerId), eq(mistakes.templateId, input.templateId), eq(mistakes.resolved, false)));
+  try {
+    await db.insert(attempts).values(input);
+    if (!input.isCorrect) {
+      await db.insert(mistakes).values({
+        learnerId: input.learnerId,
+        templateId: input.templateId,
+        topicId: input.topicId,
+        spec: input.spec,
+        seed: input.seed,
+        wrongAnswer: input.userAnswer,
+      });
+    } else if (input.isFollowUp) {
+      await db
+        .update(mistakes)
+        .set({ resolved: true, resolvedAt: new Date() })
+        .where(and(eq(mistakes.learnerId, input.learnerId), eq(mistakes.templateId, input.templateId), eq(mistakes.resolved, false)));
+    }
+  } catch {
+    // Без БД результат проверки всё равно возвращается — историю просто не сохраняем.
   }
 }
 
@@ -72,7 +80,27 @@ export interface StatsPayload {
   }[];
 }
 
+const EMPTY_STATS: StatsPayload = {
+  totalAttempts: 0,
+  totalCorrect: 0,
+  accuracy: 0,
+  streak: 0,
+  topics: [],
+  needsWork: [],
+  unresolved: [],
+  recentExams: [],
+};
+
 export async function getStats(learnerId: string): Promise<StatsPayload> {
+  try {
+    return await loadStats(learnerId);
+  } catch {
+    // БД недоступна — отдаём пустую статистику, а не ошибку.
+    return EMPTY_STATS;
+  }
+}
+
+async function loadStats(learnerId: string): Promise<StatsPayload> {
   const rows = await db
     .select({
       topicId: attempts.topicId,
@@ -188,10 +216,14 @@ export function pickTemplate(opts: {
 }
 
 export async function weakTemplateIds(learnerId: string): Promise<string[]> {
-  const rows = await db
-    .select({ templateId: mistakes.templateId, count: sql<number>`count(*)::int` })
-    .from(mistakes)
-    .where(and(eq(mistakes.learnerId, learnerId), eq(mistakes.resolved, false)))
-    .groupBy(mistakes.templateId);
-  return rows.filter((r) => Number(r.count ?? 0) > 0).map((r) => r.templateId);
+  try {
+    const rows = await db
+      .select({ templateId: mistakes.templateId, count: sql<number>`count(*)::int` })
+      .from(mistakes)
+      .where(and(eq(mistakes.learnerId, learnerId), eq(mistakes.resolved, false)))
+      .groupBy(mistakes.templateId);
+    return rows.filter((r) => Number(r.count ?? 0) > 0).map((r) => r.templateId);
+  } catch {
+    return [];
+  }
 }

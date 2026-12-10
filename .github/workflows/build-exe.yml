@@ -48,15 +48,16 @@ jobs:
           Copy-Item -Recurse -Force .next/static .next/standalone/.next/static
 
       - name: Сборка exe (pkg, win-x64)
-        run: npx pkg exe/portable-entry.js -c pkg.config.json
+        run: npx pkg exe/portable-entry.js -c pkg.config.json -o OGE-Trainer-Win64.exe
 
       - name: Запуск exe и проверка страниц и API
         run: |
-          $exeRel = "..\releases\OGE-Trainer-Win64.exe"
+          $exeRel = ".\OGE-Trainer-Win64.exe"
           if (-not (Test-Path $exeRel)) {
-            $found = Get-ChildItem -Path .. -Recurse -Filter "OGE-Trainer-Win64.exe" -ErrorAction SilentlyContinue
-            Write-Host "::error::exe не найден по пути $exeRel; найдено: $($found.FullName -join '; ')"
-            Get-ChildItem .. | ForEach-Object { Write-Host "root-entry: $($_.Name)" }
+            $found = Get-ChildItem -Path .. -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue
+            Write-Host "::error::exe не найден по пути $exeRel; найдено exe: $($found.FullName -join '; ')"
+            $entries = (Get-ChildItem . -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ', '
+            Write-Host "::error::содержимое рабочего каталога: $entries"
             exit 1
           }
           $exe = (Resolve-Path $exeRel).Path
@@ -96,6 +97,6 @@ jobs:
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
       - name: Прикрепить exe к релизу v1.0.0
-        run: gh release upload v1.0.0 "..\releases\OGE-Trainer-Win64.exe" --clobber
+        run: gh release upload v1.0.0 "OGE-Trainer-Win64.exe" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

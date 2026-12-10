@@ -28,6 +28,15 @@ Module.prototype.require = function (id) {
   return originalRequire.apply(this, arguments);
 };
 
+// Next вычисляет path.relative(process.cwd(), dir). При запуске exe рабочий
+// каталог — другой (даже другой диск на Windows), и relative() возвращает
+// АБСОЛЮТНЫЙ путь, из-за чего Next склеивает пути дважды и не находит манифесты.
+// Делаем «рабочий каталог» равным каталогу standalone-сборки (виртуальная ФС pkg).
+const path = require("path");
+const realCwd = process.cwd();
+const standaloneDir = path.join(__dirname, "..", ".next", "standalone");
+process.cwd = () => standaloneDir;
+
 // server.js делает process.chdir(__dirname) — в виртуальной ФС exe каталога
 // не существует, поэтому перехватываем смену каталога и глушим ошибку.
 const realChdir = process.chdir;
@@ -35,7 +44,7 @@ process.chdir = (dir) => {
   try {
     return realChdir.call(process, dir);
   } catch {
-    /* portable-сборка: остаёмся в текущем каталоге */
+    /* portable-сборка: рабочий каталог задан через process.cwd() выше */
   }
 };
 
@@ -56,7 +65,8 @@ function launch() {
   console.log("");
   if (process.platform === "win32") {
     try {
-      spawn("cmd", ["/c", "start", "", url], { detached: true, stdio: "ignore" }).unref();
+      // cwd передаём настоящий: process.cwd() уже подменён на каталог snapshot.
+      spawn("cmd", ["/c", "start", "", url], { cwd: realCwd, detached: true, stdio: "ignore" }).unref();
     } catch {
       /* браузер не открылся — ссылка напечатана выше */
     }

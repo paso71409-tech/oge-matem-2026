@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { PublicTaskDTO, StepDTO } from "@/lib/types";
 
 const DIFFICULTY_LABEL = ["", "базовый", "повышенный", "высокий"];
@@ -92,9 +93,11 @@ interface TaskCardProps {
   onChange: (v: string) => void;
   disabled?: boolean;
   highlight?: string;
+  /** Свой блок ввода вместо стандартного поля ответа (например, решение по строкам). */
+  answerSlot?: ReactNode;
 }
 
-export function TaskCard({ task, value, onChange, disabled, highlight }: TaskCardProps) {
+export function TaskCard({ task, value, onChange, disabled, highlight, answerSlot }: TaskCardProps) {
   return (
     <div className={`rounded-2xl border bg-white p-5 shadow-sm sm:p-6 ${highlight ?? "border-slate-200"}`}>
       <TaskHeader task={task} />
@@ -104,7 +107,7 @@ export function TaskCard({ task, value, onChange, disabled, highlight }: TaskCar
       ) : null}
       <Figure html={task.figure} />
       <div className="mt-4 border-t border-dashed border-slate-200 pt-5">
-        <AnswerControl task={task} value={value} onChange={onChange} disabled={disabled} />
+        {answerSlot ?? <AnswerControl task={task} value={value} onChange={onChange} disabled={disabled} />}
       </div>
     </div>
   );
@@ -127,5 +130,3 @@ export function SolutionSteps({ steps }: { steps: StepDTO[] }) {
     </ol>
   );
 }
-
-

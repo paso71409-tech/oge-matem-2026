@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { TaskCard } from "@/components/TaskCard";
+import { AnswerControl, TaskCard } from "@/components/TaskCard";
 import { SolutionPanel as ResultPanel } from "@/components/SolutionPanel";
+import { StepLinesResult } from "@/components/StepLinesResult";
 import { getLearnerId } from "@/lib/learner";
 import { TOPICS } from "@/lib/tasks/core";
-import type { CheckResultDTO, PublicTaskDTO } from "@/lib/types";
+import type { CheckResultDTO, PublicTaskDTO, StepCheckResultDTO } from "@/lib/types";
 
 const SPECS = Array.from({ length: 25 }, (_, i) => i + 1);
 
@@ -27,6 +28,11 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
+  // Режим решения: обычный ответ или построчно, по строке на шаг.
+  const [solveMode, setSolveMode] = useState<"answer" | "steps">("steps");
+  const [stepText, setStepText] = useState("");
+  const [stepResult, setStepResult] = useState<StepCheckResultDTO | null>(null);
+
   const [fixQueue, setFixQueue] = useState<PublicTaskDTO[]>([]);
   const [fixIndex, setFixIndex] = useState(0);
   const [fixAnswer, setFixAnswer] = useState("");
@@ -45,6 +51,8 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
     setError("");
     setResult(null);
     setAnswer("");
+    setStepText("");
+    setStepResult(null);
     setFixQueue([]);
     setFixIndex(0);
     setFixAnswer("");
@@ -77,6 +85,28 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [topicId, spec, onlyMistakes]);
 
+  const applyCheckResult = useCallback((data: CheckResultDTO) => {
+    setResult(data);
+    if (!data.isCorrect && data.similar?.length) {
+      setFixQueue(data.similar);
+      setFixIndex(0);
+      setFixAnswer("");
+      setFixResult(null);
+      setFixDone(false);
+    } else {
+      setFixQueue([]);
+    }
+    setSession((prev) => {
+      const streak = data.isCorrect ? prev.streak + 1 : 0;
+      return {
+        solved: prev.solved + 1,
+        correct: prev.correct + (data.isCorrect ? 1 : 0),
+        streak,
+        bestStreak: Math.max(prev.bestStreak, streak),
+      };
+    });
+  }, []);
+
   const check = useCallback(
     async (payloadAnswer: string, isFollowUp = false) => {
       const target = isFollowUp ? fixQueue[fixIndex] : task;
@@ -101,38 +131,66 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
         if (isFollowUp) {
           setFixResult(data);
           setFixStats((prev) => ({ correct: prev.correct + (data.isCorrect ? 1 : 0), total: prev.total + 1 }));
+          setSession((prev) => {
+            const streak = data.isCorrect ? prev.streak + 1 : 0;
+            return {
+              solved: prev.solved + 1,
+              correct: prev.correct + (data.isCorrect ? 1 : 0),
+              streak,
+              bestStreak: Math.max(prev.bestStreak, streak),
+            };
+          });
         } else {
-          setResult(data);
-          if (!data.isCorrect && data.similar?.length) {
-            setFixQueue(data.similar);
-            setFixIndex(0);
-            setFixAnswer("");
-            setFixResult(null);
-            setFixDone(false);
-          } else {
-            setFixQueue([]);
-          }
+          applyCheckResult(data);
         }
-        setSession((prev) => {
-          const streak = data.isCorrect ? prev.streak + 1 : 0;
-          return {
-            solved: prev.solved + 1,
-            correct: prev.correct + (data.isCorrect ? 1 : 0),
-            streak,
-            bestStreak: Math.max(prev.bestStreak, streak),
-          };
-        });
       } catch (e) {
         setError(e instanceof Error ? e.message : "Ошибка сети");
       } finally {
         setBusy(false);
       }
     },
-    [fixQueue, fixIndex, task, learnerId],
+    [fixQueue, fixIndex, task, learnerId, applyCheckResult],
+  );
+
+  // Проверка решения, записанного построчно: одна строка — один шаг.
+  const checkSteps = useCallback(
+    async (linesOverride?: string[]) => {
+      if (!task) return;
+      const lines = (linesOverride ?? stepText.split("\n")).slice(0, 60);
+      if (linesOverride === undefined && stepText.trim() === "") return;
+      setBusy(true);
+      setError("");
+      try {
+        const res = await fetch("/api/practice/check-steps", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            learnerId: learnerId || getLearnerId(),
+            templateId: task.templateId,
+            seed: task.seed,
+            lines,
+          }),
+        });
+        const data = (await res.json()) as StepCheckResultDTO & { error?: string };
+        if (!res.ok) throw new Error(data.error ?? "Не удалось проверить решение");
+        setStepResult(data);
+        applyCheckResult(data);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Ошибка сети");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [task, stepText, learnerId, applyCheckResult],
   );
 
   const accuracy = session.solved ? Math.round((session.correct / session.solved) * 100) : 0;
   const currentFix = fixQueue[fixIndex];
+  // Задания с выбором ответа решаются кнопками — построчный режим для них не показываем.
+  const stepsMode = task?.answerType !== "choice" && solveMode === "steps";
+  const stepsRecheckable = stepsMode && stepResult !== null && !stepResult.isCorrect;
+  const inputLocked = Boolean(result) && !stepsRecheckable;
+  const inputDisabled = inputLocked || busy;
 
   return (
     <div className="space-y-6">
@@ -196,8 +254,80 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
       ) : null}
 
       {task ? (
-        <div onKeyDown={(e) => { if (e.key === "Enter" && !busy && !result) void check(answer); }}>
-          <TaskCard task={task} value={answer} onChange={setAnswer} disabled={Boolean(result) || busy} />
+        <div
+          onKeyDown={(e) => {
+            if (e.key !== "Enter" || busy) return;
+            const el = e.target as HTMLElement;
+            if (el instanceof HTMLTextAreaElement) {
+              if (e.ctrlKey || e.metaKey) {
+                e.preventDefault();
+                if (stepsMode && stepText.trim() !== "" && !inputLocked) void checkSteps();
+              }
+              return;
+            }
+            if (el instanceof HTMLButtonElement) return;
+            if (inputLocked) return;
+            if (stepsMode) {
+              if (stepText.trim() !== "") void checkSteps();
+            } else {
+              void check(answer);
+            }
+          }}
+        >
+          <TaskCard
+            task={task}
+            value={answer}
+            onChange={setAnswer}
+            disabled={inputDisabled}
+            answerSlot={
+              task.answerType === "choice" ? undefined : (
+                <div className="space-y-3">
+                  <div className="inline-flex rounded-lg bg-slate-100 p-1">
+                    <button
+                      type="button"
+                      disabled={Boolean(result) || busy}
+                      onClick={() => setSolveMode("answer")}
+                      className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${
+                        solveMode === "answer" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                      }`}
+                    >
+                      Готовый ответ
+                    </button>
+                    <button
+                      type="button"
+                      disabled={Boolean(result) || busy}
+                      onClick={() => setSolveMode("steps")}
+                      className={`rounded-md px-3 py-1.5 text-sm font-semibold transition ${
+                        solveMode === "steps" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                      }`}
+                    >
+                      Решение по строкам
+                    </button>
+                  </div>
+                  {stepsMode ? (
+                    <>
+                      <textarea
+                        value={stepText}
+                        onChange={(e) => setStepText(e.target.value)}
+                        disabled={inputDisabled}
+                        rows={5}
+                        spellCheck={false}
+                        autoComplete="off"
+                        placeholder={"12 + 8 * 3 = 36\n36 : 6 = 6\nОтвет: 6"}
+                        className="w-full rounded-lg border-2 border-slate-900/80 bg-white px-3 py-2 font-mono text-[15px] leading-relaxed text-slate-900 outline-none focus:border-sky-600 disabled:bg-slate-100"
+                      />
+                      <p className="text-sm text-slate-500">
+                        Одна строка — один шаг: слева выражение, справа результат. Проверим каждую строку и укажем, в
+                        которой ошибка. Ctrl + Enter — проверить.
+                      </p>
+                    </>
+                  ) : (
+                    <AnswerControl task={task} value={answer} onChange={setAnswer} disabled={inputDisabled} />
+                  )}
+                </div>
+              )
+            }
+          />
         </div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-slate-500">
@@ -205,24 +335,37 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
         </div>
       )}
 
-      {task && !result ? (
+      {task && (!result || stepsRecheckable) ? (
         <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            disabled={busy || answer.trim() === ""}
-            onClick={() => void check(answer)}
-            className="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white shadow transition hover:bg-slate-700 disabled:opacity-40"
-          >
-            Проверить ответ
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void check(" ")}
-            className="rounded-xl bg-white px-5 py-3 font-semibold text-slate-800 ring-1 ring-slate-300 transition hover:bg-slate-50 disabled:opacity-40"
-          >
-            Не знаю — показать разбор
-          </button>
+          {stepsMode ? (
+            <button
+              type="button"
+              disabled={busy || stepText.trim() === ""}
+              onClick={() => void checkSteps()}
+              className="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white shadow transition hover:bg-slate-700 disabled:opacity-40"
+            >
+              {stepsRecheckable ? "Исправить и проверить снова" : "Проверить решение по строкам"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={busy || answer.trim() === ""}
+              onClick={() => void check(answer)}
+              className="rounded-xl bg-slate-900 px-6 py-3 font-semibold text-white shadow transition hover:bg-slate-700 disabled:opacity-40"
+            >
+              Проверить ответ
+            </button>
+          )}
+          {!result ? (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => (stepsMode ? void checkSteps([]) : void check(" "))}
+              className="rounded-xl bg-white px-5 py-3 font-semibold text-slate-800 ring-1 ring-slate-300 transition hover:bg-slate-50 disabled:opacity-40"
+            >
+              Не знаю — показать разбор
+            </button>
+          ) : null}
           <button
             type="button"
             disabled={busy}
@@ -233,6 +376,8 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
           </button>
         </div>
       ) : null}
+
+      {stepsMode && stepResult && stepResult.lines.length > 0 ? <StepLinesResult result={stepResult} /> : null}
 
       {result ? <ResultPanel result={result} defaultOpen={!result.isCorrect} /> : null}
 
@@ -251,8 +396,19 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
           </div>
 
           {currentFix ? (
-            <div className="mt-4 space-y-4" onKeyDown={(e) => { if (e.key === "Enter" && !busy && !fixResult) void check(fixAnswer, true); }}>
-              <TaskCard task={currentFix} value={fixAnswer} onChange={setFixAnswer} disabled={Boolean(fixResult) || busy} highlight="border-indigo-300" />
+            <div
+              className="mt-4 space-y-4"
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !busy && !fixResult) void check(fixAnswer, true);
+              }}
+            >
+              <TaskCard
+                task={currentFix}
+                value={fixAnswer}
+                onChange={setFixAnswer}
+                disabled={Boolean(fixResult) || busy}
+                highlight="border-indigo-300"
+              />
               {!fixResult ? (
                 <div className="flex flex-wrap gap-3">
                   <button

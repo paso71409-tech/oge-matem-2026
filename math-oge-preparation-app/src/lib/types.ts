@@ -37,6 +37,20 @@ export interface CheckResultDTO {
   similar: PublicTaskDTO[];
 }
 
+export interface StepLineDTO {
+  no: number;
+  text: string;
+  status: "ok" | "error" | "note";
+  message?: string;
+  value?: string;
+}
+
+export interface StepCheckResultDTO extends CheckResultDTO {
+  lines: StepLineDTO[];
+  firstErrorLine: number | null;
+  finalValue: string | null;
+}
+
 export interface TopicDTO {
   id: string;
   title: string;

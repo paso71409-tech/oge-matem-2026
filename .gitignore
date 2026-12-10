@@ -1,0 +1,19 @@
+# Зависимости и сборка
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+
+# Локальная база данных (embedded-postgres)
+.dev-pg/
+
+# Окружение
+.env
+.env.*
+
+# Прочее
+*.tsbuildinfo
+.DS_Store
+npm-debug.log*

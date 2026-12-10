@@ -91,6 +91,9 @@ jobs:
             $msg = ($_.Exception.Message -replace "[^\x20-\x7E]", " ")
             if ($msg.Length -gt 300) { $msg = $msg.Substring(0, 300) }
             Write-Host "::error::stage: api next exception status=$sc msg=$msg"
+            $et = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "[^\x20-\x7E]", " "
+            if ($et.Length -gt 900) { $et = $et.Substring($et.Length - 900) }
+            Write-Host "::error::exe stderr tail: $et"
             exit 1
           }
           if ($t.StatusCode -ne 200) { Write-Host "::error::stage: api next status $($t.StatusCode)"; exit 1 }

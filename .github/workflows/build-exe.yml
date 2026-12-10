@@ -76,6 +76,14 @@ jobs:
             if ($resp.StatusCode -ne 200) { Write-Host "::error::stage: page $p status $($resp.StatusCode)"; exit 1 }
           }
           Write-Host "::notice::stage: pages ok"
+          $dbg = ""
+          try {
+            $d = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/debug-gen" -UseBasicParsing -TimeoutSec 60
+            $dbg = $d.Content
+          } catch { $dbg = "debug-gen failed: $($_.Exception.Message)" }
+          $dbg = ($dbg -replace "[^\x20-\x7E]", " ")
+          if ($dbg.Length -gt 1200) { $dbg = $dbg.Substring(0, 1200) }
+          Write-Host "::notice::debug-gen: $dbg"
           try { $t = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/next" -Method Post -ContentType "application/json" -Body '{"spec":1,"learnerId":"ci"}' -UseBasicParsing -TimeoutSec 30 }
           catch {
             $sc = ""

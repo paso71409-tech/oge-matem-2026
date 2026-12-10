@@ -15,27 +15,40 @@
 
 ## Быстрый старт (локально)
 
-Нужны: **Node.js 20+** и **PostgreSQL** (любой способ запуска).
+Скачайте архив с [страницы релизов](https://github.com/paso71409-tech/oge-matem-2026/releases)
+(`oge-matem-2026-v*.zip`) и распакуйте — или клонируйте репозиторий:
 
 ```bash
 git clone https://github.com/paso71409-tech/oge-matem-2026.git
+```
+
+### Способ A — Docker (нужен только Docker)
+
+```bash
+cd oge-matem-2026/math-oge-preparation-app
+docker compose up --build
+# → http://localhost:3000
+```
+
+Поднимет PostgreSQL и приложение одной командой; таблицы создаются автоматически при первом старте.
+Остановка: `Ctrl+C`, данные БД сохраняются в томе `pgdata`.
+
+### Способ B — вручную (нужны Node.js 20+ и PostgreSQL)
+
+```bash
 cd oge-matem-2026/math-oge-preparation-app
 npm install
 
-# 1) Поднять PostgreSQL — вариант A (Docker):
-docker run -d --name oge-pg \
-  -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=app_db \
-  -p 5432:5432 postgres:16
-# вариант B: уже установленный локально postgres — создайте базу и пользователя:
-#   createdb app_db
+# 1) PostgreSQL: docker run -d --name oge-pg \
+#      -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=app_db \
+#      -p 5432:5432 postgres:16
+#    или установленный локально: createdb app_db
 
 # 2) Указать базу:
 echo 'DATABASE_URL=postgresql://postgres:postgres@localhost:5432/app_db' > .env.local
 
-# 3) Создать таблицы:
+# 3) Создать таблицы и запустить:
 npx drizzle-kit push
-
-# 4) Запустить:
 npm run dev
 # → http://localhost:3000
 ```

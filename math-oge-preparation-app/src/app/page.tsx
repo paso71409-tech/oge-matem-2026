@@ -45,6 +45,12 @@ export default function HomePage() {
           >
             Пройти вариант ОГЭ
           </Link>
+          <Link
+            href="/cheatsheets"
+            className="rounded-xl border border-white/50 px-6 py-3 font-semibold text-white transition hover:bg-white/10"
+          >
+            Шпаргалки и теория
+          </Link>
         </div>
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {[

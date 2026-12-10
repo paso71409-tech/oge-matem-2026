@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PracticeTrainer from "@/components/PracticeTrainer";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,11 @@ export default async function PracticePage({
         <p className="mt-1 text-slate-600">
           Задания формируются по моделям банка ФИПИ. Введите готовый ответ — или писите решение построчно, по одной
           строке на шаг: тренажёр проверит каждую строку и укажет, в которой из них ошибка. При ошибке получите
-          пошаговый разбор и три похожих задания на закрепление.
+          пошаговый разбор и три похожих задания на закрепление.{" "}
+          <Link href="/cheatsheets" className="font-semibold text-sky-700 hover:text-sky-900">
+            Шпаргалки и теория
+          </Link>{" "}
+          — формулы под рукой.
         </p>
       </div>
       <PracticeTrainer initialTopicId={sp.topic} initialSpec={spec} initialOnlyMistakes={onlyMistakes} />

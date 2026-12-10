@@ -29,6 +29,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               <Link href="/practice" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
                 Тренировка
               </Link>
+              <Link href="/cheatsheets" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
+                Шпаргалки
+              </Link>
               <Link href="/exam" className="rounded-lg px-3 py-2 text-slate-700 hover:bg-slate-100">
                 Пробный вариант
               </Link>

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { AnswerControl, TaskCard } from "@/components/TaskCard";
+import { cheatSheetForTopic } from "@/content/cheats";
 import { SolutionPanel as ResultPanel } from "@/components/SolutionPanel";
 import { StepLinesResult } from "@/components/StepLinesResult";
 import { getLearnerId } from "@/lib/learner";
@@ -185,6 +187,7 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
   );
 
   const accuracy = session.solved ? Math.round((session.correct / session.solved) * 100) : 0;
+  const topicCheat = topicId ? cheatSheetForTopic(topicId) : undefined;
   const currentFix = fixQueue[fixIndex];
   // Задания с выбором ответа решаются кнопками — построчный режим для них не показываем.
   const stepsMode = task?.answerType !== "choice" && solveMode === "steps";
@@ -247,6 +250,16 @@ export default function PracticeTrainer({ initialTopicId, initialSpec, initialOn
           <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-800">Серия: {session.streak}</span>
           <span className="ml-auto text-xs text-slate-400">Всего в банке задач: {SPECS.length} номеров КИМ</span>
         </div>
+        {topicCheat ? (
+          <div className="mt-3 text-sm">
+            <Link
+              href={`/cheatsheets/${topicCheat.id}`}
+              className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 font-semibold text-indigo-700 transition hover:bg-indigo-100"
+            >
+              Шпаргалка по теме: {topicCheat.title} →
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       {error ? (

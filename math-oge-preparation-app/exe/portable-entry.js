@@ -8,6 +8,26 @@ process.env.HOSTNAME = process.env.HOSTNAME || "127.0.0.1";
 process.env.DATABASE_URL =
   process.env.DATABASE_URL || "postgresql://postgres:postgres@127.0.0.1:5432/app_db";
 
+// В pkg-сборке встроенный модуль inspector недоступен (ERR_INSPECTOR_NOT_AVAILABLE),
+// а Next требует его на верхнем уровне (лог «Debugger port», cpu-профилирование).
+// Подставляем безопасную заглушку ДО загрузки сервера.
+const Module = require("module");
+const originalRequire = Module.prototype.require;
+Module.prototype.require = function (id) {
+  if (id === "inspector" || id === "node:inspector") {
+    return {
+      url: () => undefined,
+      Session: class InspectorSessionStub {
+        connect() {}
+        disconnect() {}
+        post() {}
+        on() {}
+      },
+    };
+  }
+  return originalRequire.apply(this, arguments);
+};
+
 // server.js делает process.chdir(__dirname) — в виртуальной ФС exe каталога
 // не существует, поэтому перехватываем смену каталога и глушим ошибку.
 const realChdir = process.chdir;

@@ -71,9 +71,11 @@ jobs:
             if ($proc.HasExited) {
               $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
               $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-              if ($so.Length -gt 3000) { $so = "…" + $so.Substring($so.Length - 3000) }
-              if ($se.Length -gt 3000) { $se = "…" + $se.Substring($se.Length - 3000) }
-              Write-Host "::error::exe завершился с кодом $($proc.ExitCode); STDOUT: $so; STDERR: $se"
+              $so = ($so -replace "[^\x20-\x7E]", " ")
+              $se = ($se -replace "[^\x20-\x7E]", " ")
+              if ($so.Length -gt 2500) { $so = $so.Substring($so.Length - 2500) }
+              if ($se.Length -gt 2500) { $se = $se.Substring($se.Length - 2500) }
+              Write-Host "::error::exe exited $($proc.ExitCode) | stdout: $so | stderr: $se"
               exit 1
             }
             try {
@@ -84,9 +86,11 @@ jobs:
           if (-not $ready) {
             $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
             $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-            if ($so.Length -gt 3000) { $so = "…" + $so.Substring($so.Length - 3000) }
-            if ($se.Length -gt 3000) { $se = "…" + $se.Substring($se.Length - 3000) }
-            Write-Host "::error::сервер не поднялся за 120 с; STDOUT: $so; STDERR: $se"
+            $so = ($so -replace "[^\x20-\x7E]", " ")
+            $se = ($se -replace "[^\x20-\x7E]", " ")
+            if ($so.Length -gt 2500) { $so = $so.Substring($so.Length - 2500) }
+            if ($se.Length -gt 2500) { $se = $se.Substring($se.Length - 2500) }
+            Write-Host "::error::server not ready | stdout: $so | stderr: $se"
             exit 1
           }
           foreach ($path in @("/practice", "/cheatsheets", "/exam")) {

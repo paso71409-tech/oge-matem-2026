@@ -52,78 +52,37 @@ jobs:
 
       - name: Запуск exe и проверка страниц и API
         run: |
-          $exeRel = ".\OGE-Trainer-Win64.exe"
-          if (-not (Test-Path $exeRel)) {
-            $found = Get-ChildItem -Path .. -Recurse -Filter "*.exe" -ErrorAction SilentlyContinue
-            Write-Host "::error::exe не найден по пути $exeRel; найдено exe: $($found.FullName -join '; ')"
-            $entries = (Get-ChildItem . -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name) -join ', '
-            Write-Host "::error::содержимое рабочего каталога: $entries"
-            exit 1
-          }
-          $exe = (Resolve-Path $exeRel).Path
-          Write-Host "exe: $exe ($([math]::Round((Get-Item $exe).Length / 1MB, 1)) МБ)"
-          $outLog = Join-Path $PWD "exe-out.log"
-          $errLog = Join-Path $PWD "exe-err.log"
-          $proc = Start-Process -FilePath $exe -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
+          Write-Host "::notice::stage: start"
+          if (-not (Test-Path ".\OGE-Trainer-Win64.exe")) { Write-Host "::error::stage: exe not found"; exit 1 }
+          Write-Host "::notice::stage: exe exists"
+          $outLog = "exe-out.log"
+          $errLog = "exe-err.log"
+          $proc = Start-Process -FilePath ".\OGE-Trainer-Win64.exe" -RedirectStandardOutput $outLog -RedirectStandardError $errLog -PassThru
+          Write-Host "::notice::stage: started pid $($proc.Id)"
           $ready = $false
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep -Seconds 2
-            if ($proc.HasExited) {
-              Write-Host "::error::exe exited with code $($proc.ExitCode)"
-              $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "[^\x20-\x7E]", " "
-              $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "[^\x20-\x7E]", " "
-              $seTail = if ($se.Length -gt 600) { $se.Substring($se.Length - 600) } else { $se }
-              $soTail = if ($so.Length -gt 600) { $so.Substring($so.Length - 600) } else { $so }
-              Write-Host "::error::STDERR tail: $seTail"
-              Write-Host "::error::STDOUT tail: $soTail"
-              exit 1
-            }
+            if ($proc.HasExited) { Write-Host "::error::stage: exe exited code $($proc.ExitCode)"; exit 1 }
             try {
               $r = Invoke-WebRequest -Uri "http://127.0.0.1:3000/" -UseBasicParsing -TimeoutSec 5
               if ($r.StatusCode -eq 200) { $ready = $true; break }
             } catch { }
           }
-          if (-not $ready) {
-            $so = (Get-Content $outLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-            $se = (Get-Content $errLog -Raw -ErrorAction SilentlyContinue) -replace "\r?\n", " | "
-            $so = ($so -replace "[^\x20-\x7E]", " ")
-            $se = ($se -replace "[^\x20-\x7E]", " ")
-            if ($so.Length -gt 2500) { $so = $so.Substring($so.Length - 2500) }
-            if ($se.Length -gt 2500) { $se = $se.Substring($se.Length - 2500) }
-            Write-Host "::error::server not ready | stdout: $so | stderr: $se"
-            exit 1
+          if (-not $ready) { Write-Host "::error::stage: server not ready"; exit 1 }
+          Write-Host "::notice::stage: server ready"
+          foreach ($p in @("/practice", "/cheatsheets", "/exam")) {
+            try { $resp = Invoke-WebRequest -Uri "http://127.0.0.1:3000$p" -UseBasicParsing -TimeoutSec 30 }
+            catch { Write-Host "::error::stage: page $p exception"; exit 1 }
+            if ($resp.StatusCode -ne 200) { Write-Host "::error::stage: page $p status $($resp.StatusCode)"; exit 1 }
           }
-          foreach ($path in @("/practice", "/cheatsheets", "/exam")) {
-            try {
-              $resp = Invoke-WebRequest -Uri "http://127.0.0.1:3000$path" -UseBasicParsing -TimeoutSec 30
-              if ($resp.StatusCode -ne 200) { throw "статус $($resp.StatusCode)" }
-              Write-Host "OK $path -> 200"
-            } catch {
-              Write-Host "::error::страница $path: $($_.Exception.Message)"
-              exit 1
-            }
-          }
-          try {
-            $t = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/next" -Method Post `
-              -ContentType "application/json" -Body '{"spec":1,"learnerId":"ci"}' -UseBasicParsing -TimeoutSec 30
-            if ($t.StatusCode -ne 200) { throw "статус $($t.StatusCode)" }
-            Write-Host "OK API next -> 200"
-          } catch {
-            Write-Host "::error::API next: $($_.Exception.Message)"
-            exit 1
-          }
-          try {
-            $c = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/check" -Method Post `
-              -ContentType "application/json" `
-              -Body '{"learnerId":"ci","templateId":"frac-add","seed":1,"answer":"0"}' `
-              -UseBasicParsing -TimeoutSec 30
-            if ($c.StatusCode -ne 200) { throw "статус $($c.StatusCode)" }
-            Write-Host "OK API check -> 200"
-          } catch {
-            Write-Host "::error::API check: $($_.Exception.Message)"
-            exit 1
-          }
-          Write-Host "EXE OK: страницы и API отвечают без PostgreSQL"
+          Write-Host "::notice::stage: pages ok"
+          try { $t = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/next" -Method Post -ContentType "application/json" -Body '{"spec":1,"learnerId":"ci"}' -UseBasicParsing -TimeoutSec 30 }
+          catch { Write-Host "::error::stage: api next exception"; exit 1 }
+          if ($t.StatusCode -ne 200) { Write-Host "::error::stage: api next status $($t.StatusCode)"; exit 1 }
+          try { $c = Invoke-WebRequest -Uri "http://127.0.0.1:3000/api/practice/check" -Method Post -ContentType "application/json" -Body '{"learnerId":"ci","templateId":"frac-add","seed":1,"answer":"0"}' -UseBasicParsing -TimeoutSec 30 }
+          catch { Write-Host "::error::stage: api check exception"; exit 1 }
+          if ($c.StatusCode -ne 200) { Write-Host "::error::stage: api check status $($c.StatusCode)"; exit 1 }
+          Write-Host "EXE OK: pages and API work without PostgreSQL"
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
 
       - name: Прикрепить exe к релизу v1.0.0
